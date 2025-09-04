@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Last message must be from user' }, { status: 400 });
     }
     
-    const {stream} = await ai.generate({
+    const {stream} = ai.generate({
       model: 'googleai/gemini-2.5-flash',
       prompt: currentPrompt.content,
       history,
