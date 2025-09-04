@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 const MessageSchema = z.object({
+  id: z.string(),
   role: z.enum(['user', 'assistant']),
   content: z.string(),
 });
@@ -32,10 +33,9 @@ export async function POST(req: NextRequest) {
     if (!currentPrompt || currentPrompt.role !== 'user') {
       return NextResponse.json({ error: 'Last message must be from user' }, { status: 400 });
     }
-
-    const model = ai.getModel('googleai/gemini-2.5-flash');
-
-    const result = await model.generate({
+    
+    const {stream} = await ai.generate({
+      model: 'googleai/gemini-2.5-flash',
       prompt: currentPrompt.content,
       history,
       config: {
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     const transformStream = new TransformStream({
       transform(chunk, controller) {
         try {
-          const text = chunk.text();
+          const text = chunk.text;
           if (text) {
             controller.enqueue(text);
           }
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return new Response(result.stream.pipeThrough(transformStream), {
+    return new Response(stream.pipeThrough(transformStream), {
       headers: {
         'Content-Type': 'text/plain; charset=utf-8',
       },
